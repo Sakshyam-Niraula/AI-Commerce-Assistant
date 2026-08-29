@@ -3,28 +3,64 @@ from pathlib import Path
 from datetime import datetime, timedelta
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATABASE_DIR = BASE_DIR / "database"
+# ============================================================
+# DATABASE PATH
+# ============================================================
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# IMPORTANT:
+# The actual folder is "Database" with a capital D.
+# This works correctly on Render/Linux.
+DATABASE_DIR = BASE_DIR / "Database"
+
+
+# ============================================================
+# LOAD JSON
+# ============================================================
 
 def load_json(filename):
     """Load data from a JSON file."""
+
     file_path = DATABASE_DIR / filename
 
     try:
-        with open(file_path, "r", encoding="utf-8") as file:
+        with open(
+            file_path,
+            "r",
+            encoding="utf-8"
+        ) as file:
+
             return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
+
+    except (
+        FileNotFoundError,
+        json.JSONDecodeError
+    ):
+
         return []
 
 
+# ============================================================
+# SAVE JSON
+# ============================================================
+
 def save_json(filename, data):
     """Save data to a JSON file."""
+
     file_path = DATABASE_DIR / filename
 
-    DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+    DATABASE_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    with open(file_path, "w", encoding="utf-8") as file:
+    with open(
+        file_path,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
         json.dump(
             data,
             file,
@@ -33,26 +69,61 @@ def save_json(filename, data):
         )
 
 
+# ============================================================
+# PRODUCTS
+# ============================================================
+
 def get_products():
     """Return all products."""
-    return load_json("products.json")
 
+    return load_json(
+        "products.json"
+    )
+
+
+# ============================================================
+# ORDERS
+# ============================================================
 
 def get_orders():
     """Return all orders."""
-    return load_json("orders.json")
 
+    return load_json(
+        "orders.json"
+    )
+
+
+# ============================================================
+# STORE INFORMATION
+# ============================================================
 
 def get_store_info():
     """Return store information."""
-    return load_json("store_info.json")
 
+    return load_json(
+        "store_info.json"
+    )
+
+
+# ============================================================
+# SEARCH PRODUCTS
+# ============================================================
 
 def search_products(query):
-    """Search products by name, category, color, or description."""
+    """
+    Search products by:
+    - name
+    - category
+    - color
+    - description
+    - size
+    """
 
     products = get_products()
-    query = str(query).lower().strip()
+
+    query = str(
+        query
+    ).lower().strip()
 
     if not query:
         return products
@@ -62,28 +133,60 @@ def search_products(query):
     for product in products:
 
         searchable_text = " ".join([
-            str(product.get("name", "")),
-            str(product.get("category", "")),
-            str(product.get("description", "")),
-            " ".join(
-                map(
-                    str,
-                    product.get("colors", [])
+            str(
+                product.get(
+                    "name",
+                    ""
                 )
             ),
+
+            str(
+                product.get(
+                    "category",
+                    ""
+                )
+            ),
+
+            str(
+                product.get(
+                    "description",
+                    ""
+                )
+            ),
+
             " ".join(
                 map(
                     str,
-                    product.get("sizes", [])
+                    product.get(
+                        "colors",
+                        []
+                    )
+                )
+            ),
+
+            " ".join(
+                map(
+                    str,
+                    product.get(
+                        "sizes",
+                        []
+                    )
                 )
             )
         ]).lower()
 
         if query in searchable_text:
-            results.append(product)
+
+            results.append(
+                product
+            )
 
     return results
 
+
+# ============================================================
+# GET ORDER
+# ============================================================
 
 def get_order(order_id):
     """Find an order by order ID."""
@@ -93,19 +196,29 @@ def get_order(order_id):
     if not order_id:
         return None
 
-    order_id = str(order_id).upper().strip()
+    order_id = str(
+        order_id
+    ).upper().strip()
 
     for order in orders:
 
         stored_order_id = str(
-            order.get("order_id", "")
+            order.get(
+                "order_id",
+                ""
+            )
         ).upper().strip()
 
         if stored_order_id == order_id:
+
             return order
 
     return None
 
+
+# ============================================================
+# GENERATE ORDER ID
+# ============================================================
 
 def generate_order_id():
     """Generate the next Klyro order ID."""
@@ -117,12 +230,18 @@ def generate_order_id():
     for order in orders:
 
         order_id = str(
-            order.get("order_id", "")
+            order.get(
+                "order_id",
+                ""
+            )
         ).upper().strip()
 
-        if order_id.startswith("KLYRO-"):
+        if order_id.startswith(
+            "KLYRO-"
+        ):
 
             try:
+
                 number = int(
                     order_id.replace(
                         "KLYRO-",
@@ -136,10 +255,17 @@ def generate_order_id():
                 )
 
             except ValueError:
+
                 continue
 
-    return f"KLYRO-{highest_number + 1:04d}"
+    return (
+        f"KLYRO-{highest_number + 1:04d}"
+    )
 
+
+# ============================================================
+# CREATE ORDER
+# ============================================================
 
 def create_order(
     customer_name,
@@ -150,132 +276,262 @@ def create_order(
 ):
     """Create and save a new customer order."""
 
-    if not isinstance(items, list) or not items:
-        raise ValueError("Your cart is empty.")
+    if (
+        not isinstance(
+            items,
+            list
+        )
+        or not items
+    ):
+
+        raise ValueError(
+            "Your cart is empty."
+        )
 
     products = get_products()
+
     orders = get_orders()
 
     order_id = generate_order_id()
 
     clean_items = []
+
     subtotal = 0
 
-    # Validate every cart item against the product database
+    # --------------------------------------------------------
+    # VALIDATE CART ITEMS
+    # --------------------------------------------------------
+
     for item in items:
 
         product_id = str(
-            item.get("id", "")
+            item.get(
+                "id",
+                ""
+            )
         ).strip()
 
-        quantity = int(
-            item.get("quantity", 1)
-        )
+        try:
 
-        if quantity <= 0:
+            quantity = int(
+                item.get(
+                    "quantity",
+                    1
+                )
+            )
+
+        except (
+            ValueError,
+            TypeError
+        ):
+
             raise ValueError(
                 "Invalid product quantity."
             )
 
-        # Find the real product in the database
+        if quantity <= 0:
+
+            raise ValueError(
+                "Invalid product quantity."
+            )
+
+        # ----------------------------------------------------
+        # FIND PRODUCT
+        # ----------------------------------------------------
+
         product = None
 
         for database_product in products:
 
-            if str(
-                database_product.get("id", "")
-            ).strip() == product_id:
+            database_product_id = str(
+                database_product.get(
+                    "id",
+                    ""
+                )
+            ).strip()
+
+            if (
+                database_product_id
+                == product_id
+            ):
 
                 product = database_product
+
                 break
 
         if product is None:
+
             raise ValueError(
                 "One of the products in your cart "
                 "could not be found."
             )
 
-        # Use the database price, NOT the browser price
-        price = float(
-            product.get("price", 0)
-        )
+        # ----------------------------------------------------
+        # PRICE
+        # ----------------------------------------------------
 
-        stock = int(
-            product.get("stock", 0)
-        )
+        try:
+
+            price = float(
+                product.get(
+                    "price",
+                    0
+                )
+            )
+
+        except (
+            ValueError,
+            TypeError
+        ):
+
+            raise ValueError(
+                "Invalid product price."
+            )
+
+        # ----------------------------------------------------
+        # STOCK
+        # ----------------------------------------------------
+
+        try:
+
+            stock = int(
+                product.get(
+                    "stock",
+                    0
+                )
+            )
+
+        except (
+            ValueError,
+            TypeError
+        ):
+
+            stock = 0
 
         if stock <= 0:
+
             raise ValueError(
                 f"{product.get('name', 'Product')} "
                 "is currently out of stock."
             )
 
         if quantity > stock:
+
             raise ValueError(
                 f"Not enough stock available for "
                 f"{product.get('name', 'Product')}."
             )
 
-        item_total = price * quantity
+        # ----------------------------------------------------
+        # CALCULATE ITEM TOTAL
+        # ----------------------------------------------------
+
+        item_total = (
+            price * quantity
+        )
+
         subtotal += item_total
 
         clean_items.append({
-            "id": product_id,
-            "name": product.get(
-                "name",
-                "Product"
-            ),
-            "price": price,
-            "quantity": quantity
+
+            "id":
+                product_id,
+
+            "name":
+                product.get(
+                    "name",
+                    "Product"
+                ),
+
+            "price":
+                price,
+
+            "quantity":
+                quantity
+
         })
 
-    # Delivery fee
+    # ========================================================
+    # DELIVERY FEE
+    # ========================================================
+
     delivery_fee = 100
 
-    total = subtotal + delivery_fee
+    total = (
+        subtotal
+        + delivery_fee
+    )
 
-    # Estimated delivery: 3 days
+    # ========================================================
+    # ESTIMATED DELIVERY
+    # ========================================================
+
     estimated_delivery_date = (
-        datetime.now() + timedelta(days=3)
-    ).strftime("%Y-%m-%d")
+        datetime.now()
+        + timedelta(days=3)
+    ).strftime(
+        "%Y-%m-%d"
+    )
+
+    # ========================================================
+    # CREATE ORDER
+    # ========================================================
 
     order = {
-        "order_id": order_id,
 
-        "customer_name": str(
-            customer_name
-        ).strip(),
+        "order_id":
+            order_id,
 
-        "phone": str(
-            phone
-        ).strip(),
+        "customer_name":
+            str(
+                customer_name
+            ).strip(),
 
-        "address": str(
-            address
-        ).strip(),
+        "phone":
+            str(
+                phone
+            ).strip(),
 
-        "payment": str(
-            payment
-        ).strip(),
+        "address":
+            str(
+                address
+            ).strip(),
 
-        "status": "Pending",
+        "payment":
+            str(
+                payment
+            ).strip(),
 
-        "items": clean_items,
+        "status":
+            "Pending",
 
-        "subtotal": subtotal,
+        "items":
+            clean_items,
 
-        "delivery_fee": delivery_fee,
+        "subtotal":
+            subtotal,
 
-        "total": total,
+        "delivery_fee":
+            delivery_fee,
+
+        "total":
+            total,
 
         "estimated_delivery":
             estimated_delivery_date,
 
         "created_at":
             datetime.now().isoformat()
+
     }
 
-    orders.append(order)
+    # ========================================================
+    # SAVE ORDER
+    # ========================================================
+
+    orders.append(
+        order
+    )
 
     save_json(
         "orders.json",
