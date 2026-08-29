@@ -8,10 +8,6 @@ from datetime import datetime, timedelta
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# IMPORTANT:
-# The actual folder is "Database" with a capital D.
-# This works correctly on Render/Linux.
 DATABASE_DIR = BASE_DIR / "Database"
 
 
@@ -24,19 +20,58 @@ def load_json(filename):
 
     file_path = DATABASE_DIR / filename
 
+    print("DATABASE BASE DIR:", BASE_DIR)
+    print("DATABASE DIR:", DATABASE_DIR)
+    print("LOADING FILE:", file_path)
+    print("FILE EXISTS:", file_path.exists())
+
     try:
         with open(
             file_path,
             "r",
             encoding="utf-8"
         ) as file:
+            data = json.load(file)
 
-            return json.load(file)
+        print(
+            f"LOADED {filename}: "
+            f"{len(data) if isinstance(data, list) else 'object'}"
+        )
 
-    except (
-        FileNotFoundError,
-        json.JSONDecodeError
-    ):
+        return data
+
+    except FileNotFoundError as error:
+
+        print(
+            "FILE NOT FOUND:",
+            file_path
+        )
+        print(
+            "ERROR:",
+            error
+        )
+
+        return []
+
+    except json.JSONDecodeError as error:
+
+        print(
+            "INVALID JSON:",
+            file_path
+        )
+        print(
+            "ERROR:",
+            error
+        )
+
+        return []
+
+    except Exception as error:
+
+        print(
+            "DATABASE ERROR:",
+            error
+        )
 
         return []
 
@@ -76,9 +111,16 @@ def save_json(filename, data):
 def get_products():
     """Return all products."""
 
-    return load_json(
+    products = load_json(
         "products.json"
     )
+
+    print(
+        "PRODUCT COUNT:",
+        len(products)
+    )
+
+    return products
 
 
 # ============================================================
@@ -110,14 +152,7 @@ def get_store_info():
 # ============================================================
 
 def search_products(query):
-    """
-    Search products by:
-    - name
-    - category
-    - color
-    - description
-    - size
-    """
+    """Search products by name, category, color, description, or size."""
 
     products = get_products()
 
@@ -289,13 +324,11 @@ def create_order(
         )
 
     products = get_products()
-
     orders = get_orders()
 
     order_id = generate_order_id()
 
     clean_items = []
-
     subtotal = 0
 
     # --------------------------------------------------------
@@ -423,7 +456,7 @@ def create_order(
             )
 
         # ----------------------------------------------------
-        # CALCULATE ITEM TOTAL
+        # CALCULATE TOTAL
         # ----------------------------------------------------
 
         item_total = (
@@ -452,7 +485,7 @@ def create_order(
         })
 
     # ========================================================
-    # DELIVERY FEE
+    # DELIVERY
     # ========================================================
 
     delivery_fee = 100
@@ -474,7 +507,7 @@ def create_order(
     )
 
     # ========================================================
-    # CREATE ORDER
+    # ORDER
     # ========================================================
 
     order = {
@@ -522,11 +555,10 @@ def create_order(
 
         "created_at":
             datetime.now().isoformat()
-
     }
 
     # ========================================================
-    # SAVE ORDER
+    # SAVE
     # ========================================================
 
     orders.append(
