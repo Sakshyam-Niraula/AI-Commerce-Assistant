@@ -1,0 +1,160 @@
+[
+    {
+        "id": "UW001",
+        "name": "Classic Black T-Shirt",
+        "category": "T-Shirts",
+        "price": 1499,
+        "currency": "NPR",
+        "colors": [
+            "Black",
+            "White"
+        ],
+        "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL"
+        ],
+        "stock": 25,
+        "description": "A comfortable cotton t-shirt suitable for everyday wear."
+    },
+    {
+        "id": "UW002",
+        "name": "Oversized Street Hoodie",
+        "category": "Hoodies",
+        "price": 2499,
+        "currency": "NPR",
+        "colors": [
+            "Black",
+            "Grey"
+        ],
+        "sizes": [
+            "M",
+            "L",
+            "XL"
+        ],
+        "stock": 12,
+        "description": "A relaxed-fit hoodie designed for casual streetwear."
+    },
+    {
+        "id": "UW003",
+        "name": "Blue Denim Jacket",
+        "category": "Jackets",
+        "price": 3499,
+        "currency": "NPR",
+        "colors": [
+            "Blue"
+        ],
+        "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL"
+        ],
+        "stock": 8,
+        "description": "Classic blue denim jacket for casual outfits."
+    },
+    {
+        "id": "UW004",
+        "name": "Cargo Pants",
+        "category": "Pants",
+        "price": 2299,
+        "currency": "NPR",
+        "colors": [
+            "Black",
+            "Olive",
+            "Beige"
+        ],
+        "sizes": [
+            "28",
+            "30",
+            "32",
+            "34",
+            "36"
+        ],
+        "stock": 18,
+        "description": "Comfortable cargo pants with multiple utility pockets."
+    },
+    {
+        "id": "UW005",
+        "name": "Everyday Sneakers",
+        "category": "Shoes",
+        "price": 2999,
+        "currency": "NPR",
+        "colors": [
+            "White",
+            "Black"
+        ],
+        "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43",
+            "44"
+        ],
+        "stock": 13,
+        "description": "Lightweight sneakers designed for everyday use."
+    },
+    {
+        "id": "UW006",
+        "name": "Running Shoes",
+        "category": "Shoes",
+        "price": 3999,
+        "currency": "NPR",
+        "colors": [
+            "Black",
+            "Blue"
+        ],
+        "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43",
+            "44"
+        ],
+        "stock": 10,
+        "description": "Lightweight running shoes with comfortable cushioning."
+    },
+    {
+        "id": "UW007",
+        "name": "Slim Fit Polo",
+        "category": "Polo Shirts",
+        "price": 1799,
+        "currency": "NPR",
+        "colors": [
+            "Navy",
+            "White",
+            "Maroon"
+        ],
+        "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL"
+        ],
+        "stock": 20,
+        "description": "A clean and versatile polo shirt for casual and semi-formal wear."
+    },
+    {
+        "id": "UW008",
+        "name": "Relaxed Fit Jeans",
+        "category": "Jeans",
+        "price": 2699,
+        "currency": "NPR",
+        "colors": [
+            "Blue",
+            "Black"
+        ],
+        "sizes": [
+            "28",
+            "30",
+            "32",
+            "34",
+            "36"
+        ],
+        "stock": 14,
+        "description": "Relaxed-fit jeans designed for comfortable everyday wear."
+    }
+]

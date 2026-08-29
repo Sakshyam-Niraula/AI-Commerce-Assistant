@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+```
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>Klyro — AI Shopping Assistant</title>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}"
+>
+```
+
+</head>
+
+<body>
+
+<div class="app">
+
+```
+<!-- HEADER -->
+
+<header class="header">
+
+    <div class="brand">
+
+        <div class="brand-icon">
+            K
+        </div>
+
+        <div>
+
+            <h1>Klyro</h1>
+
+            <p>AI Shopping Assistant</p>
+
+        </div>
+
+    </div>
+
+    <div class="header-actions">
+
+        <div class="status">
+
+            <span class="status-dot"></span>
+
+            Online
+
+        </div>
+
+        <button
+            class="cart-button"
+            onclick="openCart()"
+        >
+
+            🛒
+
+            <span
+                id="cartCount"
+                class="cart-count"
+            >
+                0
+            </span>
+
+        </button>
+
+    </div>
+
+</header>
+
+
+<!-- CHAT -->
+
+<main class="chat-container">
+
+    <div class="welcome">
+
+        <div class="welcome-icon">
+            ✦
+        </div>
+
+        <h2>
+            How can I help you?
+        </h2>
+
+        <p>
+            Ask me about products, prices,
+            sizes, delivery, payments, or returns.
+        </p>
+
+    </div>
+
+
+    <div
+        id="chatMessages"
+        class="chat-messages"
+    >
+
+        <div class="message assistant-message">
+
+            <div class="avatar">
+                K
+            </div>
+
+            <div class="bubble">
+
+                Hi! 👋 I'm Klyro, your AI
+                shopping assistant.
+                What are you looking for today?
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+
+<!-- INPUT -->
+
+<footer class="input-area">
+
+    <div class="suggestions">
+
+        <button
+            onclick="sendSuggestion('Show me black shoes under Rs. 3500')"
+        >
+            👟 Shoes
+        </button>
+
+        <button
+            onclick="sendSuggestion('I need a gift under Rs. 3000')"
+        >
+            🎁 Gift ideas
+        </button>
+
+        <button
+            onclick="sendSuggestion('What products are available?')"
+        >
+            🛍️ Products
+        </button>
+
+        <button
+            onclick="sendSuggestion('Where is my order KLYRO-0001?')"
+        >
+            📦 Track order
+        </button>
+
+    </div>
+
+
+    <div class="input-wrapper">
+
+        <textarea
+            id="messageInput"
+            placeholder="Ask Klyro anything..."
+            rows="1"
+            onkeydown="handleKeyDown(event)"
+        ></textarea>
+
+
+        <button
+            id="sendButton"
+            class="send-button"
+            onclick="sendMessage()"
+        >
+            ↑
+        </button>
+
+    </div>
+
+
+    <div class="disclaimer">
+
+        ✦ Klyro can make mistakes.
+        Please verify important order information.
+
+    </div>
+
+</footer>
+```
+
+</div>
+
+<!-- CART PANEL -->
+
+<div
+    id="cartPanel"
+    class="cart-panel"
+>
+
+```
+<div class="cart-header">
+
+    <h2>
+        Your Cart
+    </h2>
+
+    <button
+        class="close-cart"
+        onclick="closeCart()"
+    >
+        ×
+    </button>
+
+</div>
+
+
+<div
+    id="cartItems"
+    class="cart-items"
+></div>
+
+
+<div
+    id="emptyCart"
+    class="empty-cart"
+>
+
+    🛒
+
+    <p>
+        Your cart is empty.
+    </p>
+
+    <span>
+        Ask Klyro to find something for you.
+    </span>
+
+</div>
+
+
+<div class="cart-footer">
+
+    <div class="cart-total-row">
+
+        <span>
+            Total
+        </span>
+
+        <strong id="cartTotal">
+            Rs. 0
+        </strong>
+
+    </div>
+
+
+    <button
+        class="checkout-button"
+        onclick="checkout()"
+    >
+        Continue to Checkout
+    </button>
+
+</div>
+```
+
+</div>
+
+<!-- CHECKOUT PANEL -->
+
+<div
+    id="checkoutPanel"
+    class="checkout-panel"
+>
+
+```
+<div class="checkout-header">
+
+    <div>
+
+        <h2>
+            Checkout
+        </h2>
+
+        <p>
+            Complete your order
+        </p>
+
+    </div>
+
+
+    <button
+        class="close-checkout"
+        onclick="closeCheckout()"
+    >
+        ×
+    </button>
+
+</div>
+
+
+<div class="checkout-content">
+
+
+    <div class="checkout-section">
+
+        <h3>
+            Contact information
+        </h3>
+
+
+        <input
+            id="checkoutName"
+            type="text"
+            placeholder="Full name"
+        >
+
+
+        <input
+            id="checkoutPhone"
+            type="tel"
+            placeholder="Phone number"
+        >
+
+    </div>
+
+
+    <div class="checkout-section">
+
+        <h3>
+            Delivery address
+        </h3>
+
+
+        <textarea
+            id="checkoutAddress"
+            placeholder="Enter your delivery address"
+            rows="3"
+        ></textarea>
+
+    </div>
+
+
+    <div class="checkout-section">
+
+        <h3>
+            Payment method
+        </h3>
+
+
+        <label class="payment-option">
+
+            <input
+                type="radio"
+                name="payment"
+                value="Cash on Delivery"
+                checked
+            >
+
+            <span>
+                Cash on Delivery
+            </span>
+
+        </label>
+
+
+        <label class="payment-option">
+
+            <input
+                type="radio"
+                name="payment"
+                value="eSewa"
+            >
+
+            <span>
+                eSewa
+            </span>
+
+        </label>
+
+
+        <label class="payment-option">
+
+            <input
+                type="radio"
+                name="payment"
+                value="Khalti"
+            >
+
+            <span>
+                Khalti
+            </span>
+
+        </label>
+
+    </div>
+
+
+    <div class="checkout-summary">
+
+        <div>
+
+            <span>
+                Subtotal
+            </span>
+
+            <strong id="checkoutSubtotal">
+                Rs. 0
+            </strong>
+
+        </div>
+
+
+        <div>
+
+            <span>
+                Delivery
+            </span>
+
+            <strong id="checkoutDelivery">
+                Rs. 100
+            </strong>
+
+        </div>
+
+
+        <div class="checkout-total">
+
+            <span>
+                Total
+            </span>
+
+            <strong id="checkoutTotal">
+                Rs. 100
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    <button
+        class="place-order-button"
+        onclick="placeOrder()"
+    >
+        Place Order
+    </button>
+
+</div>
+```
+
+</div>
+
+<script
+    src="{{ url_for('static', filename='script.js') }}"
+></script>
+
+</body>
+
+</html>
