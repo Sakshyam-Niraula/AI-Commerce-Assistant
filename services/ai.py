@@ -23,7 +23,7 @@ api_key = os.getenv("GEMINI_API_KEY")
 if not api_key:
     raise ValueError(
         "GEMINI_API_KEY is missing. "
-        "Check your Render environment variable."
+        "Check your environment variables."
     )
 
 
@@ -52,14 +52,16 @@ STORE INFORMATION:
 
 {json.dumps(
     store_info,
-    indent=2
+    indent=2,
+    ensure_ascii=False
 )}
 
 PRODUCT CATALOG:
 
 {json.dumps(
     products,
-    indent=2
+    indent=2,
+    ensure_ascii=False
 )}
 """
 
@@ -70,7 +72,7 @@ PRODUCT CATALOG:
 
 def extract_order_id(message):
 
-    message_upper = message.upper()
+    message_upper = str(message).upper()
 
     match = re.search(
         r"\bKLYRO-\d+\b",
@@ -131,16 +133,17 @@ def find_products_for_message(user_message):
     products = get_products()
 
     message = (
-        user_message
+        str(user_message)
         .lower()
         .strip()
     )
 
     budget = extract_budget(message)
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # CATEGORY KEYWORDS
-    # --------------------------------------------------------
+    # ========================================================
 
     category_keywords = {
 
@@ -154,9 +157,11 @@ def find_products_for_message(user_message):
 
         "T-Shirts": [
             "shirt",
+            "shirts",
             "t-shirt",
             "tshirt",
-            "tee"
+            "tee",
+            "tees"
         ],
 
         "Hoodies": [
@@ -173,7 +178,8 @@ def find_products_for_message(user_message):
             "pant",
             "pants",
             "trouser",
-            "trousers"
+            "trousers",
+            "cargo"
         ],
 
         "Jeans": [
@@ -183,9 +189,11 @@ def find_products_for_message(user_message):
 
         "Polo Shirts": [
             "polo",
-            "polo shirt"
+            "polo shirt",
+            "polo shirts"
         ]
     }
+
 
     requested_category = None
 
@@ -201,9 +209,10 @@ def find_products_for_message(user_message):
         if requested_category:
             break
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # COLOR DETECTION
-    # --------------------------------------------------------
+    # ========================================================
 
     available_colors = [
         "black",
@@ -225,9 +234,10 @@ def find_products_for_message(user_message):
 
             requested_colors.append(color)
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # SHOPPING INTENT
-    # --------------------------------------------------------
+    # ========================================================
 
     shopping_words = [
         "buy",
@@ -242,7 +252,16 @@ def find_products_for_message(user_message):
         "find me",
         "looking for",
         "option",
-        "options"
+        "options",
+        "available",
+        "availability",
+        "have",
+        "sell",
+        "selling",
+        "products",
+        "product",
+        "catalog",
+        "catalogue"
     ]
 
     product_words = [
@@ -251,14 +270,22 @@ def find_products_for_message(user_message):
         "sneaker",
         "sneakers",
         "shirt",
+        "shirts",
         "t-shirt",
+        "tshirt",
+        "tee",
         "hoodie",
+        "hoodies",
         "jacket",
+        "jackets",
         "pants",
         "jeans",
         "polo",
         "clothes",
-        "clothing"
+        "clothing",
+        "cargo",
+        "product",
+        "products"
     ]
 
     shopping_intent = (
@@ -277,45 +304,89 @@ def find_products_for_message(user_message):
 
         return []
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # FILTER PRODUCTS
-    # --------------------------------------------------------
+    # ========================================================
 
     matching_products = []
 
     for product in products:
 
+        # ----------------------------------------------------
         # STOCK
+        # ----------------------------------------------------
+
         try:
+
             stock = int(
-                product.get("stock", 0)
+                product.get(
+                    "stock",
+                    0
+                )
             )
-        except (TypeError, ValueError):
+
+        except (
+            TypeError,
+            ValueError
+        ):
+
             stock = 0
 
         if stock <= 0:
+
             continue
 
+
+        # ----------------------------------------------------
         # CATEGORY
+        # ----------------------------------------------------
+
         if requested_category:
 
-            if product.get("category") != requested_category:
+            product_category = str(
+                product.get(
+                    "category",
+                    ""
+                )
+            )
+
+            if product_category != requested_category:
+
                 continue
 
+
+        # ----------------------------------------------------
         # BUDGET
+        # ----------------------------------------------------
+
         if budget is not None:
 
             try:
+
                 price = float(
-                    product.get("price", 0)
+                    product.get(
+                        "price",
+                        0
+                    )
                 )
-            except (TypeError, ValueError):
+
+            except (
+                TypeError,
+                ValueError
+            ):
+
                 price = 0
 
             if price > budget:
+
                 continue
 
+
+        # ----------------------------------------------------
         # COLOR
+        # ----------------------------------------------------
+
         if requested_colors:
 
             product_colors = [
@@ -332,11 +403,131 @@ def find_products_for_message(user_message):
             )
 
             if not color_match:
+
                 continue
 
-        matching_products.append(product)
+
+        matching_products.append(
+            product
+        )
+
 
     return matching_products[:3]
+
+
+# ============================================================
+# DIRECT CATALOG RESPONSE
+# ============================================================
+
+def catalog_question(message):
+
+    message = (
+        str(message)
+        .lower()
+        .strip()
+    )
+
+    catalog_phrases = [
+
+        "what products are available",
+
+        "what products do you have",
+
+        "what products are there",
+
+        "show me your products",
+
+        "show me the products",
+
+        "show products",
+
+        "show me products",
+
+        "what do you sell",
+
+        "what can i buy",
+
+        "what products can i buy",
+
+        "list the products",
+
+        "list products",
+
+        "available products",
+
+        "product catalog",
+
+        "product catalogue",
+
+        "your products",
+
+        "all products"
+    ]
+
+    return any(
+        phrase in message
+        for phrase in catalog_phrases
+    )
+
+
+# ============================================================
+# FORMAT CATALOG
+# ============================================================
+
+def create_catalog_response(products):
+
+    if not products:
+
+        return (
+            "I'm sorry, but there are currently "
+            "no products available."
+        )
+
+
+    response_lines = [
+        "Here are the products currently available at UrbanWear Nepal:"
+    ]
+
+
+    for product in products:
+
+        name = product.get(
+            "name",
+            "Product"
+        )
+
+        price = product.get(
+            "price",
+            0
+        )
+
+        category = product.get(
+            "category",
+            ""
+        )
+
+        stock = product.get(
+            "stock",
+            0
+        )
+
+        response_lines.append(
+            f"\n• {name}"
+            f"\n  Category: {category}"
+            f"\n  Price: Rs. {price:,.0f}"
+            f"\n  Available stock: {stock}"
+        )
+
+
+    response_lines.append(
+        "\nLet me know which product you're interested in "
+        "and I can help you with sizes, colors, or availability."
+    )
+
+
+    return "\n".join(
+        response_lines
+    )
 
 
 # ============================================================
@@ -345,15 +536,52 @@ def find_products_for_message(user_message):
 
 def ask_ai(user_message):
 
-    # --------------------------------------------------------
+    user_message = (
+        str(user_message)
+        .strip()
+    )
+
+
+    # ========================================================
+    # DIRECT PRODUCT CATALOG QUESTIONS
+    # ========================================================
+
+    if catalog_question(
+        user_message
+    ):
+
+        print(
+            "DIRECT CATALOG REQUEST DETECTED"
+        )
+
+        products = get_products()
+
+        print(
+            "CATALOG PRODUCTS:",
+            len(products)
+        )
+
+        return {
+            "response":
+                create_catalog_response(
+                    products
+                ),
+
+            "products":
+                products
+        }
+
+
+    # ========================================================
     # STORE DATA
-    # --------------------------------------------------------
+    # ========================================================
 
     store_context = build_store_context()
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # ORDER LOOKUP
-    # --------------------------------------------------------
+    # ========================================================
 
     order_id = extract_order_id(
         user_message
@@ -361,9 +589,12 @@ def ask_ai(user_message):
 
     order_context = ""
 
+
     if order_id:
 
-        order = get_order(order_id)
+        order = get_order(
+            order_id
+        )
 
         if order:
 
@@ -391,7 +622,8 @@ Status:
 Items:
 {json.dumps(
     order.get("items", []),
-    indent=2
+    indent=2,
+    ensure_ascii=False
 )}
 
 Subtotal:
@@ -424,9 +656,10 @@ Do not invent information.
 Tell the customer that the order could not be found.
 """
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # PRODUCT RECOMMENDATIONS
-    # --------------------------------------------------------
+    # ========================================================
 
     recommended_products = (
         find_products_for_message(
@@ -434,27 +667,48 @@ Tell the customer that the order could not be found.
         )
     )
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # DEBUG
-    # --------------------------------------------------------
+    # ========================================================
 
-    print("\n========================================")
-    print("USER MESSAGE:", user_message)
-    print("ORDER ID:", order_id)
-    print("RECOMMENDED PRODUCTS:", recommended_products)
-    print("========================================\n")
+    print(
+        "\n========================================"
+    )
 
-    # --------------------------------------------------------
+    print(
+        "USER MESSAGE:",
+        user_message
+    )
+
+    print(
+        "ORDER ID:",
+        order_id
+    )
+
+    print(
+        "RECOMMENDED PRODUCTS:",
+        recommended_products
+    )
+
+    print(
+        "========================================\n"
+    )
+
+
+    # ========================================================
     # RECOMMENDATION CONTEXT
-    # --------------------------------------------------------
+    # ========================================================
 
     recommendation_context = ""
+
 
     if recommended_products:
 
         recommendation_context = """
 RELEVANT PRODUCTS FOR THIS CUSTOMER:
 """
+
 
         for product in recommended_products:
 
@@ -475,7 +729,10 @@ Colors:
 {", ".join(
     map(
         str,
-        product.get("colors", [])
+        product.get(
+            "colors",
+            []
+        )
     )
 )}
 
@@ -483,7 +740,10 @@ Sizes:
 {", ".join(
     map(
         str,
-        product.get("sizes", [])
+        product.get(
+            "sizes",
+            []
+        )
     )
 )}
 
@@ -494,9 +754,10 @@ Description:
 {product.get("description", "")}
 """
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # AI PROMPT
-    # --------------------------------------------------------
+    # ========================================================
 
     prompt = f"""
 You are Klyro, an AI shopping assistant
@@ -595,20 +856,31 @@ CUSTOMER MESSAGE:
 Now respond naturally as Klyro.
 """
 
-    # --------------------------------------------------------
+
+    # ========================================================
     # GEMINI REQUEST
-    # --------------------------------------------------------
+    # ========================================================
 
     try:
 
-        print("Sending request to Gemini...")
+        print(
+            "Sending request to Gemini..."
+        )
 
         response = client.models.generate_content(
+
             model=MODEL_NAME,
+
             contents=prompt
         )
 
-        response_text = response.text
+
+        response_text = getattr(
+            response,
+            "text",
+            None
+        )
+
 
         if not response_text:
 
@@ -616,23 +888,48 @@ Now respond naturally as Klyro.
                 "Gemini returned an empty response."
             )
 
-        print("Gemini response received successfully.")
+
+        print(
+            "Gemini response received successfully."
+        )
+
 
         return {
-            "response": response_text,
-            "products": recommended_products
+
+            "response":
+                response_text.strip(),
+
+            "products":
+                recommended_products
         }
 
+
     except Exception as error:
+
+        print(
+            "\n========================================"
+        )
+
+        print(
+            "GEMINI ERROR TYPE:",
+            type(error).__name__
+        )
 
         print(
             "GEMINI ERROR:",
             repr(error)
         )
 
+        print(
+            "========================================\n"
+        )
+
+
         return {
+
             "response":
                 "Sorry, I'm having trouble responding right now. Please try again.",
+
             "products":
                 []
         }
