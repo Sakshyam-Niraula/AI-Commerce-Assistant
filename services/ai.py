@@ -18,15 +18,12 @@ from services.store import (
 
 load_dotenv()
 
-api_key = os.getenv(
-    "GEMINI_API_KEY"
-)
+api_key = os.getenv("GEMINI_API_KEY")
 
 if not api_key:
-
     raise ValueError(
         "GEMINI_API_KEY is missing. "
-        "Check your .env file."
+        "Check your Render environment variable."
     )
 
 
@@ -38,6 +35,8 @@ client = genai.Client(
     api_key=api_key
 )
 
+MODEL_NAME = "gemini-3.7-flash"
+
 
 # ============================================================
 # STORE CONTEXT
@@ -46,7 +45,6 @@ client = genai.Client(
 def build_store_context():
 
     products = get_products()
-
     store_info = get_store_info()
 
     return f"""
@@ -74,7 +72,6 @@ def extract_order_id(message):
 
     message_upper = message.upper()
 
-    # KLYRO-0001
     match = re.search(
         r"\bKLYRO-\d+\b",
         message_upper
@@ -83,7 +80,6 @@ def extract_order_id(message):
     if match:
         return match.group(0)
 
-    # Also support old ORD123 style
     match = re.search(
         r"\bORD\d+\b",
         message_upper
@@ -102,9 +98,7 @@ def extract_order_id(message):
 def extract_budget(message):
 
     patterns = [
-
         r"(?:under|below|within|around|budget\s*(?:of)?|less\s*than)\s*(?:rs\.?|npr)?\s*([\d,]+)",
-
         r"(?:rs\.?|npr)\s*([\d,]+)\s*(?:budget)?"
     ]
 
@@ -118,10 +112,8 @@ def extract_budget(message):
         if match:
 
             try:
-
                 return int(
-                    match.group(1)
-                    .replace(",", "")
+                    match.group(1).replace(",", "")
                 )
 
             except ValueError:
@@ -134,9 +126,7 @@ def extract_budget(message):
 # PRODUCT SEARCH
 # ============================================================
 
-def find_products_for_message(
-    user_message
-):
+def find_products_for_message(user_message):
 
     products = get_products()
 
@@ -146,9 +136,7 @@ def find_products_for_message(
         .strip()
     )
 
-    budget = extract_budget(
-        message
-    )
+    budget = extract_budget(message)
 
     # --------------------------------------------------------
     # CATEGORY KEYWORDS
@@ -201,16 +189,13 @@ def find_products_for_message(
 
     requested_category = None
 
-    for category, keywords in (
-        category_keywords.items()
-    ):
+    for category, keywords in category_keywords.items():
 
         for keyword in keywords:
 
             if keyword in message:
 
                 requested_category = category
-
                 break
 
         if requested_category:
@@ -221,7 +206,6 @@ def find_products_for_message(
     # --------------------------------------------------------
 
     available_colors = [
-
         "black",
         "white",
         "blue",
@@ -239,16 +223,13 @@ def find_products_for_message(
 
         if color in message:
 
-            requested_colors.append(
-                color
-            )
+            requested_colors.append(color)
 
     # --------------------------------------------------------
     # SHOPPING INTENT
     # --------------------------------------------------------
 
     shopping_words = [
-
         "buy",
         "looking",
         "recommend",
@@ -265,7 +246,6 @@ def find_products_for_message(
     ]
 
     product_words = [
-
         "shoe",
         "shoes",
         "sneaker",
@@ -282,14 +262,11 @@ def find_products_for_message(
     ]
 
     shopping_intent = (
-
         any(
             word in message
             for word in shopping_words
         )
-
         or
-
         any(
             word in message
             for word in product_words
@@ -309,82 +286,55 @@ def find_products_for_message(
     for product in products:
 
         # STOCK
-
-        if int(
-            product.get(
-                "stock",
-                0
+        try:
+            stock = int(
+                product.get("stock", 0)
             )
-        ) <= 0:
+        except (TypeError, ValueError):
+            stock = 0
 
+        if stock <= 0:
             continue
 
         # CATEGORY
-
         if requested_category:
 
-            if (
-                product.get(
-                    "category"
-                )
-                != requested_category
-            ):
-
+            if product.get("category") != requested_category:
                 continue
 
         # BUDGET
-
         if budget is not None:
 
-            if float(
-                product.get(
-                    "price",
-                    0
+            try:
+                price = float(
+                    product.get("price", 0)
                 )
-            ) > budget:
+            except (TypeError, ValueError):
+                price = 0
 
+            if price > budget:
                 continue
 
         # COLOR
-
         if requested_colors:
 
             product_colors = [
-
                 str(color).lower()
-
                 for color in product.get(
                     "colors",
                     []
                 )
             ]
 
-            color_match = False
-
-            for requested_color in (
-                requested_colors
-            ):
-
-                if (
-                    requested_color
-                    in product_colors
-                ):
-
-                    color_match = True
-
-                    break
+            color_match = any(
+                requested_color in product_colors
+                for requested_color in requested_colors
+            )
 
             if not color_match:
-
                 continue
 
-        matching_products.append(
-            product
-        )
-
-    # --------------------------------------------------------
-    # MAXIMUM 3 PRODUCTS
-    # --------------------------------------------------------
+        matching_products.append(product)
 
     return matching_products[:3]
 
@@ -399,9 +349,7 @@ def ask_ai(user_message):
     # STORE DATA
     # --------------------------------------------------------
 
-    store_context = (
-        build_store_context()
-    )
+    store_context = build_store_context()
 
     # --------------------------------------------------------
     # ORDER LOOKUP
@@ -415,9 +363,7 @@ def ask_ai(user_message):
 
     if order_id:
 
-        order = get_order(
-            order_id
-        )
+        order = get_order(order_id)
 
         if order:
 
@@ -425,43 +371,43 @@ def ask_ai(user_message):
 ORDER INFORMATION:
 
 Order ID:
-{order["order_id"]}
+{order.get("order_id", "")}
 
 Customer Name:
-{order["customer_name"]}
+{order.get("customer_name", "")}
 
 Phone:
-{order["phone"]}
+{order.get("phone", "")}
 
 Delivery Address:
-{order["address"]}
+{order.get("address", "")}
 
 Payment:
-{order["payment"]}
+{order.get("payment", "")}
 
 Status:
-{order["status"]}
+{order.get("status", "")}
 
 Items:
 {json.dumps(
-    order["items"],
+    order.get("items", []),
     indent=2
 )}
 
 Subtotal:
-Rs. {order["subtotal"]}
+Rs. {order.get("subtotal", 0)}
 
 Delivery Fee:
-Rs. {order["delivery_fee"]}
+Rs. {order.get("delivery_fee", 0)}
 
 Total:
-Rs. {order["total"]}
+Rs. {order.get("total", 0)}
 
 Estimated Delivery:
-{order["estimated_delivery"]}
+{order.get("estimated_delivery", "")}
 
 Created At:
-{order["created_at"]}
+{order.get("created_at", "")}
 """
 
         else:
@@ -492,28 +438,11 @@ Tell the customer that the order could not be found.
     # DEBUG
     # --------------------------------------------------------
 
-    print(
-        "\n========================================"
-    )
-
-    print(
-        "USER MESSAGE:",
-        user_message
-    )
-
-    print(
-        "ORDER ID:",
-        order_id
-    )
-
-    print(
-        "RECOMMENDED PRODUCTS:",
-        recommended_products
-    )
-
-    print(
-        "========================================\n"
-    )
+    print("\n========================================")
+    print("USER MESSAGE:", user_message)
+    print("ORDER ID:", order_id)
+    print("RECOMMENDED PRODUCTS:", recommended_products)
+    print("========================================\n")
 
     # --------------------------------------------------------
     # RECOMMENDATION CONTEXT
@@ -527,32 +456,26 @@ Tell the customer that the order could not be found.
 RELEVANT PRODUCTS FOR THIS CUSTOMER:
 """
 
-        for product in (
-            recommended_products
-        ):
+        for product in recommended_products:
 
             recommendation_context += f"""
-
 Product ID:
-{product["id"]}
+{product.get("id", "")}
 
 Name:
-{product["name"]}
+{product.get("name", "")}
 
 Category:
-{product["category"]}
+{product.get("category", "")}
 
 Price:
-Rs. {product["price"]}
+Rs. {product.get("price", 0)}
 
 Colors:
 {", ".join(
     map(
         str,
-        product.get(
-            "colors",
-            []
-        )
+        product.get("colors", [])
     )
 )}
 
@@ -560,18 +483,15 @@ Sizes:
 {", ".join(
     map(
         str,
-        product.get(
-            "sizes",
-            []
-        )
+        product.get("sizes", [])
     )
 )}
 
 Stock:
-{product["stock"]}
+{product.get("stock", 0)}
 
 Description:
-{product["description"]}
+{product.get("description", "")}
 """
 
     # --------------------------------------------------------
@@ -681,39 +601,38 @@ Now respond naturally as Klyro.
 
     try:
 
-        interaction = client.interactions.create(
+        print("Sending request to Gemini...")
 
-            model="gemini-3.6-flash",
-
-            input=prompt
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt
         )
 
-        response_text = (
-            interaction.output_text
-        )
+        response_text = response.text
+
+        if not response_text:
+
+            raise RuntimeError(
+                "Gemini returned an empty response."
+            )
+
+        print("Gemini response received successfully.")
 
         return {
-
-            "response":
-                response_text,
-
-            "products":
-                recommended_products
-
+            "response": response_text,
+            "products": recommended_products
         }
 
     except Exception as error:
 
         print(
             "GEMINI ERROR:",
-            error
+            repr(error)
         )
 
         return {
-
             "response":
                 "Sorry, I'm having trouble responding right now. Please try again.",
-
             "products":
                 []
         }
